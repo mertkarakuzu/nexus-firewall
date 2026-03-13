@@ -1,0 +1,13 @@
+# NexusFirewall — Python Dependencies
+# Install with: pip install -r requirements.txt
+# Note: pydivert requires Windows + WinDivert driver (admin)
+
+PyQt5>=5.15.0
+pydivert>=2.1.0        ; sys_platform == "win32"
+
+# Optional — for advanced features
+# scapy>=2.5.0          # Deep packet inspection
+# geoip2>=4.0.0         # GeoIP country lookup
+# maxminddb>=2.2.0      # GeoIP database reader
+# cryptography>=41.0    # Encrypted log storage
+# psutil>=5.9.0         # System resource monitoring

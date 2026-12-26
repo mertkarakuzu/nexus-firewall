@@ -23,12 +23,6 @@ import os
 # ── Path setup ────────────────────────────────────────────────────
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-# ── Ensure package dirs are recognized ───────────────────────────
-for pkg in ("core", "ui", "utils"):
-    init = os.path.join(os.path.dirname(__file__), pkg, "__init__.py")
-    if not os.path.exists(init):
-        open(init, "w").close()
-
 # ── Qt high-DPI support ──────────────────────────────────────────
 os.environ.setdefault("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
 

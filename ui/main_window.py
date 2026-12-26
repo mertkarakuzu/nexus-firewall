@@ -27,10 +27,6 @@ from core.firewall_engine import (
     FirewallCore, FirewallRule, RuleType, Action, ThreatLevel
 )
 from core.worker import FirewallWorker
-from ui.widgets import (
-    GlowButton, StatusBadge, ThreatMeter, LiveChart,
-    PacketTable, RuleEditor, ThreatFeed, StatCard, HexGrid
-)
 
 
 # ══════════════════════════════════════════════════════════════
@@ -1137,7 +1133,7 @@ class NexusFirewallWindow(QMainWindow):
         menu.setStyleSheet(f"""
             QMenu {{ background: {C['bg3']}; border: 1px solid {C['border']}; }}
             QMenu::item {{ padding: 6px 20px; color: {C['text']}; }}
-            QMenu::item:selected {{ background: {C['cyan_dim']}; color: {C['cyan"]}; }}
+            QMenu::item:selected {{ background: {C['cyan_dim']}; color: {C['cyan']}; }}
         """)
         menu.addAction(f"Remove: {domain}").triggered.connect(
             lambda: self.domain_table.removeRow(row))

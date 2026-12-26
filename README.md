@@ -1,151 +1,53 @@
-# ⬡ NEXUS FIREWALL — Network Defense System v2.0
+# Nexus Firewall
 
-> Advanced Windows firewall with real-time threat intelligence, animated HUD, and a full rule engine.  
-> Built on PyQt5 · WinDivert · Python 3.10+
+A Windows firewall in Python that inspects live packets, scores the risk of each source IP and blocks or quarantines suspicious ones. The interface is built with PyQt5, and packet capture uses WinDivert.
 
----
+![Nexus Firewall dashboard running in simulation mode](docs/dashboard.png)
 
-## ✦ What Makes Nexus Different from the Prototype
+## What it detects
 
-| Feature | Prototype | NexusFirewall v2.0 |
-|---|---|---|
-| Architecture | Single file, 300 lines | Modular (core / ui / utils), 2000+ lines |
-| Threat detection | DDoS counter only | Port scan, SYN flood, UDP flood, ICMP flood, payload inspection, connection spread |
-| Threat scoring | Binary (block/pass) | Decay-based continuous risk score (0–200) per IP |
-| Quarantine system | ❌ | ✓ Log-only mode for suspicious IPs before full block |
-| Rule types | IP:Port string | 13 rule types: CIDR, domain, protocol, rate-limit, time-based, custom |
-| Rule priorities | ❌ | ✓ Numeric priority, sorted pipeline |
-| Dashboard | Plain table | Live scrolling chart, protocol bar chart, animated threat gauge, top talkers |
-| Simulation mode | ❌ | ✓ Synthetic traffic generation when WinDivert unavailable |
-| Context menus | ❌ | ✓ Right-click → quick block / whitelist / risk check |
-| Export | ❌ | ✓ JSON rule export |
-| Domain blocking | DNS resolve + set | DNS cache with TTL, preset lists (social, ads, malware) |
-| Logging | File only | Structured HTML in-app log + file, filterable by level |
-| Attack signatures | ❌ | SQL injection, XSS, shellcode payload patterns |
-| UI theme | Basic dark | Military HUD with custom QPainter charts |
+| Check | How it works |
+|---|---|
+| Port scan | More than 20 different destination ports from one source IP |
+| SYN flood | More than 500 SYN packets per second from one source IP |
+| UDP flood | More than 1,000 UDP packets per second |
+| ICMP flood | More than 100 ICMP packets per second |
+| Payload patterns | Known SQL injection, XSS and shellcode strings |
+| Suspicious ports | Ports often used by backdoors |
+| Host spread | One source IP contacting more than 50 hosts |
 
----
+Every hit adds to a risk score that decays over time. A source IP is blocked at the critical level and quarantined (logged only) at the high level.
 
-## ✦ Architecture
+## Rules
 
-```
-NexusFirewall/
-├── main.py                   Entry point
-├── requirements.txt
-├── core/
-│   ├── firewall_engine.py    Pure logic: RuleEngine, ThreatIntelligence, 
-│   │                         StatisticsTracker, FirewallLogger, FirewallCore
-│   └── worker.py             QThread: pydivert capture ↔ FirewallCore bridge
-│                             + Simulation mode
-└── ui/
-    ├── main_window.py        NexusFirewallWindow + all custom widgets:
-    │                         LiveChartWidget, ProtoBarWidget,
-    │                         ThreatMeterWidget, RecentThreatWidget
-    └── widgets.py            Re-export shim
-```
+Rules can match an IP address, port, protocol, CIDR range, domain or payload keyword, and run in priority order. Country, rate limit and time-based rules are planned.
 
----
+## Run it
 
-## ✦ Threat Detection Pipeline
-
-Every packet flows through this pipeline in order:
-
-```
-Packet received
-    │
-    ├─ 1. Auto-block check     → instantly drop if IP is in blacklist
-    ├─ 2. Quarantine check     → log-only if IP is in quarantine
-    ├─ 3. Rule engine match    → priority-sorted rule table
-    │       ├─ CIDR check      → 10.x.x.x / 192.168.x.x allowlists
-    │       ├─ Domain filter   → DNS-resolved domain blocks
-    │       └─ Rule table      → IP, port, protocol, CIDR, custom patterns
-    ├─ 4. Threat intelligence
-    │       ├─ Port scan        → unique DST ports per source IP
-    │       ├─ SYN flood        → SYN/s counter (>500/s = HIGH)
-    │       ├─ UDP flood        → UDP/s counter (>1000/s = HIGH)
-    │       ├─ ICMP flood       → ICMP/s counter (>100/s = MEDIUM)
-    │       ├─ Malicious port   → known C2/backdoor ports
-    │       ├─ Payload patterns → SQL, XSS, shellcode signatures
-    │       └─ Host spread      → unique dest IPs per source
-    ├─ 5. Risk scoring          → decay-weighted continuous score
-    ├─ 6. Auto-mitigation       → CRITICAL → block, HIGH → quarantine
-    └─ 7. Statistics + logging
-```
-
----
-
-## ✦ Rule Types
-
-| Type | Example Value | Use Case |
-|---|---|---|
-| `ip_block` | `185.220.101.1` | Block a single IP |
-| `ip_allow` | `10.0.0.5` | Whitelist a trusted host |
-| `port_block` | `4444` | Block a malicious port |
-| `port_allow` | `443` | Explicitly allow HTTPS |
-| `proto_block` | `UDP` | Drop all UDP traffic |
-| `cidr_block` | `185.220.0.0/16` | Block a subnet |
-| `cidr_allow` | `192.168.0.0/16` | LAN allowlist |
-| `domain_block` | `malware.com` | Block by domain (auto-resolved) |
-| `country_block` | `CN` | *(future)* Country-level block via GeoIP |
-| `payload_filter` | `DROP TABLE` | Keyword payload match |
-| `rate_limit` | `100` | *(future)* Packets/s limit per IP |
-| `time_based` | `00:00-06:00` | *(future)* Time-window rule |
-| `custom` | `192.168.1.1:80` | IP:Port combined rule |
-
----
-
-## ✦ Installation
-
-### Requirements
-- Windows 10/11 (64-bit)
-- Python 3.10+
-- Administrator privileges (for WinDivert capture)
-
-### Steps
+You need Windows 10 or 11, Python 3.10 or newer, and administrator rights for live capture.
 
 ```bash
-# 1. Clone / download the project
-cd NexusFirewall
-
-# 2. Install dependencies
+git clone https://github.com/mertkarakuzu/nexus-firewall
+cd nexus-firewall
 pip install -r requirements.txt
-
-# 3. Run as Administrator
 python main.py
 ```
 
-> **Without admin:** The app starts in **Simulation Mode** — synthetic traffic is generated so you can explore the full UI without WinDivert.
+If the `pydivert` package isn't installed, the app starts in simulation mode with generated traffic, so you can try the interface on any system.
 
----
+## Project layout
 
-## ✦ UI Tabs
+```
+main.py                    entry point
+core/firewall_engine.py    rules, threat scoring, statistics and logging
+core/worker.py             packet capture thread and simulation mode
+ui/main_window.py          interface and charts
+```
 
-| Tab | Contents |
-|---|---|
-| **Dashboard** | Live PPS chart, protocol bars, threat gauge, top talkers, recent threats |
-| **Live Traffic** | Scrolling packet table with filter bar, proto/action filters, context menu |
-| **Rule Engine** | Full rule table, priority editor, add/remove/toggle/export |
-| **Threat Intel** | Threat event log, IP risk lookup, auto-blocked IP list |
-| **Domain Filter** | Blocked domain table, quick-add form, preset block lists |
-| **System Logs** | Color-coded log stream filterable by level and search term |
+## Known limits
 
----
+- Payload checks compare plain text patterns, so they can't see inside encrypted traffic such as HTTPS.
+- The port scan counter has no time window yet, so a busy but harmless host can be flagged.
+- The level and search filters in the System Logs tab don't work yet.
 
-## ✦ Keyboard Shortcuts (planned)
-
-| Key | Action |
-|---|---|
-| `F5` | Start firewall |
-| `F6` | Stop firewall |
-| `Ctrl+F` | Focus filter bar |
-| `Del` | Delete selected rule |
-
----
-
-## ✦ Legal Notice
-
-This software is intended for **network administrators and security professionals** to protect systems they own or have explicit authorization to monitor. Unauthorized interception of network traffic may be illegal in your jurisdiction. Use responsibly.
-
----
-
-*NexusFirewall v2.0 · Built with PyQt5 · MIT License*
+Use it only on systems and networks you own or have permission to monitor.
